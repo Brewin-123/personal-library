@@ -1,7 +1,6 @@
 -- PERSONAL LIBRARY — Esquema Supabase (PostgreSQL + Row Level Security)
--- Ejecuta este archivo completo en el SQL Editor de tu proyecto Supabase.
+-- Idempotente: puedes ejecutarlo varias veces sin errores.
 
--- 1. Perfil del usuario (nombre de bienvenida)
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   full_name text not null default '',
@@ -13,19 +12,21 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
+drop policy if exists "Users can view own profile" on public.profiles;
 create policy "Users can view own profile"
   on public.profiles for select
   using (auth.uid() = id);
 
+drop policy if exists "Users can insert own profile" on public.profiles;
 create policy "Users can insert own profile"
   on public.profiles for insert
   with check (auth.uid() = id);
 
+drop policy if exists "Users can update own profile" on public.profiles;
 create policy "Users can update own profile"
   on public.profiles for update
   using (auth.uid() = id);
 
--- Trigger automático para crear perfil al registrarse (Email o Google)
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -49,7 +50,6 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
--- 2. Biblioteca completa sincronizada por cuenta (libros, sesiones, diario, compras, metas, preferencias)
 create table if not exists public.user_libraries (
   user_id uuid primary key references auth.users (id) on delete cascade,
   schema_version integer not null default 1,
@@ -59,18 +59,22 @@ create table if not exists public.user_libraries (
 
 alter table public.user_libraries enable row level security;
 
+drop policy if exists "Users can read own library" on public.user_libraries;
 create policy "Users can read own library"
   on public.user_libraries for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can insert own library" on public.user_libraries;
 create policy "Users can insert own library"
   on public.user_libraries for insert
   with check (auth.uid() = user_id);
 
+drop policy if exists "Users can update own library" on public.user_libraries;
 create policy "Users can update own library"
   on public.user_libraries for update
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can delete own library" on public.user_libraries;
 create policy "Users can delete own library"
   on public.user_libraries for delete
   using (auth.uid() = user_id);
